@@ -1,0 +1,12 @@
+table {
+    border: 1px solid red;
+    min-width: 600px;
+}
+table td, table th{
+    border: 1px solid red;
+}
+.flexRow {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}

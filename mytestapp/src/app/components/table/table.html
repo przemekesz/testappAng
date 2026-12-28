@@ -1,0 +1,51 @@
+<section>
+    <div class="flexRow">
+        <span>Filter by text: </span>
+        <input type="text" (keyup)="onFilterTextChange($event)" [(ngModel)]="textToFind">
+        <button (click)="searchText()">SEARCH</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Body</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for(comment of comments; track comment.id) {
+                <tr>
+                    <td>{{comment.name}}</td>
+                    <td>{{comment.email}}</td>
+                    <td>{{comment.text}}</td>
+                </tr>
+            }
+            
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3">
+                    <div class="flexRow">
+                        <button (click)="onPrevClicked()">{{'< PREV'}}</button>
+                        <button (click)="onNextClicked()">{{'NEXT >'}}</button>
+
+                        <div class="flexRow">
+                            <span>Go to page: </span>
+                            <input type="text" (keyup)="goToPage($event)">
+                        </div>
+
+                        <div class="flexRow">
+                            <span>Items per page: </span>
+                            <select (change)="onPerPageChange($event)">
+                                <option>5</option>
+                                <option>10</option>
+                                <option>15</option>
+                                <option>20</option>
+                            </select>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</section>
