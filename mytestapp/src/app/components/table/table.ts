@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommentsData, DataQuery, GetDataService, initData } from '../../services/get-data.service';
+import { CommentsData, DataQuery, GetDataService, initData, initQuery, ServerData } from '../../services/get-data.service';
+import { BehaviorSubject, map, of, switchMap, tap } from 'rxjs';
+import { AsyncPipe } from '@angular/common';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, AsyncPipe],
   selector: 'app-table',
   styleUrl: './table.scss',
   templateUrl: './table.html',
@@ -12,95 +14,77 @@ import { CommentsData, DataQuery, GetDataService, initData } from '../../service
 export class Table implements OnInit {
   dataService = inject(GetDataService)
   cdr = inject(ChangeDetectorRef)
-  comments: CommentsData[]  = initData;
-  query: DataQuery = {
-    page: 1,
-    pageSize: 5,
-    text: ''
-  }
+  
+  query = new BehaviorSubject<DataQuery>(initQuery) 
  textToFind: string = ''
-
+//  comments: CommentsData[]  = initData;
+ comments$ = new BehaviorSubject<CommentsData>(initData)
 
   ngOnInit(): void {
-    this.getDataWithQuery();
-  }
-  getDataWithQuery() {
-    this.dataService.getData(this.query).subscribe((res) => {
-          console.log('RES: ', res)
-          if (res) {
-            this.comments = res.map((data) => ({
-              id: data.id,
-              postId: data.postId,
-              name: data.name,
-              email: data.email,
-              text: data.body,
-            }))
-            console.log('com: ', this.comments)
-            // this.cdr.markForCheck();
-             this.cdr.detectChanges();
-          }
-          
-        });
+    // this.getDataWithQuery();
   }
 
+  commentsObs$ = this.query.pipe(
+    switchMap((query) => {
+      return this.dataService.getData(query).pipe(
+        tap((data) => {console.log('tap: ', data)})
+      ) ;
+    })
+  )
+
   onPrevClicked() {
-    if (this.query.page <= 1) {
-      return;
-    }
-    this.query = {
-      ...this.query,
-      page: this.query.page - 1, 
-    }
-    this.getDataWithQuery();
+     const currentQuery = this.query.value;
+
+      if (currentQuery.page <= 1) {
+        return;
+      }
+      this.query.next({
+        ...currentQuery,
+        page: currentQuery.page - 1, 
+      }) 
     console.log(this.query);
   }
 
   onNextClicked() {
-    this.query = {
-      ...this.query,
-      page: this.query.page + 1, 
-    }
-    this.getDataWithQuery();
+    const currentQuery = this.query.value;
+    this.query.next({
+        ...currentQuery,
+        page: currentQuery.page + 1, 
+      }) 
     console.log(this.query);
   }
 
   goToPage(ev: KeyboardEvent) {
     console.log(ev)
     const value = (ev.target as HTMLInputElement).value;
-     this.query = {
-      ...this.query,
+     this.query.next({
+      ...this.query.value,
       page: Number(value)
-    } 
-    this.getDataWithQuery();
-     
+     })  
   }
   onPerPageChange(ev: Event) {
     console.log(ev)
     const value = (ev.target as HTMLInputElement).value;
-    this.query = {
-      ...this.query,
+    this.query.next({
+      ...this.query.value,
       pageSize: Number(value)
-     } 
-     this.getDataWithQuery();
+     }) 
   }
   onFilterTextChange(ev: Event) {
     console.log(ev)
       const value = (ev.target as HTMLInputElement).value;
-      // this.query = {
-      //   ...this.query,
-      //   page: 1,
-      //   text: value
-      // } 
-
-      // this.getDataWithQuery();
+      this.query.next({
+        ...this.query.value,
+        page: 1,
+        text: value
+      }) 
   }
   searchText() {
     console.log('ngmodel: ', this.textToFind)
-    this.query = {
-        ...this.query,
+    this.query.next({
+        ...this.query.value,
         page: 1,
         text: this.textToFind
-      } 
-      this.getDataWithQuery();
+      }) 
   }
 }

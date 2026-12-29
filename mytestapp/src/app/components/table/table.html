@@ -1,4 +1,5 @@
-<section>
+@let tableData = (commentsObs$ | async);
+<section class="section-table">
     <div class="flexRow">
         <span>Filter by text: </span>
         <input type="text" (keyup)="onFilterTextChange($event)" [(ngModel)]="textToFind">
@@ -13,14 +14,20 @@
             </tr>
         </thead>
         <tbody>
-            @for(comment of comments; track comment.id) {
-                <tr>
-                    <td>{{comment.name}}</td>
-                    <td>{{comment.email}}</td>
-                    <td>{{comment.text}}</td>
-                </tr>
+            @if (dataService.loadingData()) {
+                <tr>LOADING...</tr>    
+            } @else {
+                 @for(comment of tableData?.items; track comment.id) {
+                    <tr>
+                        <td>{{comment?.name}}</td>
+                        <td>{{comment?.email}}</td>
+                        <td>{{comment?.text}}</td>
+                    </tr>
+                } @empty {
+                <tr>There are no items.</tr>
+                }
             }
-            
+           
         </tbody>
         <tfoot>
             <tr>

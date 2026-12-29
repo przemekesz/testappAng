@@ -1,6 +1,15 @@
+.section-table {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
 table {
     border: 1px solid red;
-    min-width: 600px;
+    width: 100%;
+    min-height: 500px;
+    min-width: 700px;
+    table-layout: fixed;
 }
 table td, table th{
     border: 1px solid red;
