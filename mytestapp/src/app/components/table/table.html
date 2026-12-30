@@ -1,9 +1,11 @@
 @let tableData = (commentsObs$ | async);
 <section class="section-table">
     <div class="flexRow">
-        <span>Filter by text: </span>
-        <input type="text" (keyup)="onFilterTextChange($event)" [(ngModel)]="textToFind">
-        <button (click)="searchText()">SEARCH</button>
+        <form action="" [formGroup]="myForm" (submit)="$event.preventDefault()">
+            <label for="textFilter">Filter by text: </label>
+            <input id="textFilter" formControlName="filteredText">
+            <button (click)="searchTextSubmit()" type="button">SEARCH</button>
+        </form>
     </div>
     <table>
         <thead>
@@ -17,14 +19,14 @@
             @if (dataService.loadingData()) {
                 <tr>LOADING...</tr>    
             } @else {
-                 @for(comment of tableData?.items; track comment.id) {
+                @for(comment of tableData?.items; track comment.id) {
                     <tr>
                         <td>{{comment?.name}}</td>
                         <td>{{comment?.email}}</td>
                         <td>{{comment?.text}}</td>
                     </tr>
                 } @empty {
-                <tr>There are no items.</tr>
+                    <tr>There are no items.</tr>
                 }
             }
            
@@ -33,7 +35,7 @@
             <tr>
                 <td colspan="3">
                     <div class="flexRow">
-                        <button (click)="onPrevClicked()">{{'< PREV'}}</button>
+                        <button (click)="onPrevClicked()" [disabled]="query.value.page <= 1" >{{'< PREV'}}</button>
                         <button (click)="onNextClicked()">{{'NEXT >'}}</button>
 
                         <div class="flexRow">
@@ -50,6 +52,9 @@
                                 <option>20</option>
                             </select>
                         </div>
+                        <span>
+                            {{`Total items: ${tableData?.totalItems}`}}
+                        </span>
                     </div>
                 </td>
             </tr>

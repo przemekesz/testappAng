@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommentsData, DataQuery, GetDataService, initData, initQuery, ServerData } from '../../services/get-data.service';
-import { BehaviorSubject, map, of, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, debounce, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
-  imports: [FormsModule, AsyncPipe],
+  imports: [FormsModule, AsyncPipe, ReactiveFormsModule],
   selector: 'app-table',
   styleUrl: './table.scss',
   templateUrl: './table.html',
@@ -14,16 +15,16 @@ import { AsyncPipe } from '@angular/common';
 export class Table implements OnInit {
   dataService = inject(GetDataService)
   cdr = inject(ChangeDetectorRef)
-  
+  private destroyRef = inject(DestroyRef);
   query = new BehaviorSubject<DataQuery>(initQuery) 
  textToFind: string = ''
-//  comments: CommentsData[]  = initData;
  comments$ = new BehaviorSubject<CommentsData>(initData)
 
-  ngOnInit(): void {
-    // this.getDataWithQuery();
-  }
-
+ 
+  myForm = new FormGroup({
+    filteredText: new FormControl<string>(''),
+  });
+  
   commentsObs$ = this.query.pipe(
     switchMap((query) => {
       return this.dataService.getData(query).pipe(
@@ -31,6 +32,10 @@ export class Table implements OnInit {
       ) ;
     })
   )
+
+  ngOnInit() {
+    this.onFilterTextChange();
+  }
 
   onPrevClicked() {
      const currentQuery = this.query.value;
@@ -70,21 +75,28 @@ export class Table implements OnInit {
       pageSize: Number(value)
      }) 
   }
-  onFilterTextChange(ev: Event) {
-    console.log(ev)
-      const value = (ev.target as HTMLInputElement).value;
-      this.query.next({
-        ...this.query.value,
-        page: 1,
-        text: value
-      }) 
+  onFilterTextChange() {
+      this.myForm.controls.filteredText.valueChanges
+      .pipe(
+        debounceTime(300),
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe((val) => {
+          console.log(val)
+            this.query.next({
+              ...this.query.value,
+              page: 1,
+              text: val ?? ''
+            })
+      })
   }
-  searchText() {
+  searchTextSubmit() {
     console.log('ngmodel: ', this.textToFind)
+    const filterText = this.myForm.get('filteredText')?.value;
+    // const filterText2 = this.myForm.controls.filteredText.value;
     this.query.next({
         ...this.query.value,
         page: 1,
-        text: this.textToFind
+        text: filterText ?? ''
       }) 
   }
 }
